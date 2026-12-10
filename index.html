@@ -115,6 +115,7 @@ textarea:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(21
 .modeseg button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 6px;cursor:pointer;font-size:14px}
 .modeseg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .palgrey{grid-template-columns:repeat(3,1fr);margin-top:2px}
+.pal-hint{font-size:13.5px;color:#34373e;margin:2px 0 8px;line-height:1.4}
 .pal-note{font-size:13px;color:#34373e;margin:0 0 2px;font-weight:600}
 
 /* colour directions */
@@ -296,12 +297,14 @@ const ASSETS = {
       W("dk_mood","Cold and corporate","Atmospheric and premium"),W("dk_family","Feels like a different brand","Clearly the same family"),APPEAL("dk_appeal")],
     after:(host)=>{ host.append(h("div",{class:"label"},"For a matchday post, which would you rather see behind the content?"),pills("dk_matchday",["The dark pattern","The colour pattern","A plain colour","Neither"])); } },
   palette:{ title:"The colour palette", kicker:"The colour palette", qhead:"How does the palette come across?",
-    intro:"The full set of brand colours. First mark any that stand out, then rate the palette as a whole.",
+    intro:"Every colour below is part of the current brand palette. We’d like to know which ones you feel are the heart of the brand, and which ones feel least like it. Then rate the palette as a whole.",
     stage:()=>{
-      let mode="off"; const offS=new Set(S.a.palette_off||[]), coreS=new Set(S.a.palette_core||[]);
+      let mode="core"; const offS=new Set(S.a.palette_off||[]), coreS=new Set(S.a.palette_core||[]);
       const modeBtns=[], all=[];
-      const mk=(m,label)=>{ const b=h("button",{type:"button","aria-pressed":m===mode},label); b.onclick=()=>{ mode=m; modeBtns.forEach(([x,bb])=>bb.setAttribute("aria-pressed",x===m)); }; modeBtns.push([m,b]); return b; };
-      const seg=h("div",{class:"modeseg",role:"radiogroup","aria-label":"What are you marking?"},mk("off","✕  Out of place"),mk("core","★  Most on brand"));
+      const mk=(m,label)=>{ const b=h("button",{type:"button","aria-pressed":m===mode},label); b.onclick=()=>{ mode=m; modeBtns.forEach(([x,bb])=>bb.setAttribute("aria-pressed",x===m)); setHint(); }; modeBtns.push([m,b]); return b; };
+      const seg=h("div",{class:"modeseg",role:"radiogroup","aria-label":"Which question are you answering?"},mk("core","★  Feel most like UNL"),mk("off","✕  Feel least like UNL"));
+      const hint=h("div",{class:"pal-hint"});
+      const setHint=()=>{ hint.textContent=mode==="core"?"Tap the colours that feel most like the UNL brand, the ones that would make you think of it even without a logo. Tap again to undo.":"Now tap the colours that feel least like the UNL brand, the ones you’d play down or drop. Tap again to undo."; };
       const paint=(b,n)=>{ const m=offS.has(n)?"off":coreS.has(n)?"core":""; b.dataset.mark=m; b.querySelector(".x").textContent=m==="core"?"★":"✕"; };
       const sw=(n,hex)=>{
         const dark=lum(hex)<.45;
@@ -310,8 +313,9 @@ const ASSETS = {
           else { if(coreS.has(n)) coreS.delete(n); else { coreS.add(n); offS.delete(n); } }
           S.a.palette_off=[...offS]; S.a.palette_core=[...coreS]; all.forEach(([nn,bb])=>paint(bb,nn)); save(); };
         paint(b,n); all.push([n,b]); return b; };
+      setHint();
       return h("div",{class:"stage"},
-        h("div",{class:"pal-note"},"Choose what you’re marking, then tap colours"),seg,
+        h("div",{class:"pal-note"},"Two quick questions. Use the buttons to switch between them. You can skip either."),seg,hint,
         h("div",{class:"pal"},...PALETTE.league.flat().map(([n,x])=>sw(n,x))),
         h("div",{class:"pal palgrey"},...PALETTE.grey.map(([n,x])=>sw(n,x)))); },
     sliders:[W("pal_count","Too few colours","Too many colours",{mid:"5 = just right"}),W("pal_vibe","Muted","Vibrant"),W("pal_harmony","Clashing","Harmonious"),
